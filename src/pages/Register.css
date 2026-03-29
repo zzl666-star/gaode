@@ -1,0 +1,17 @@
+.register-page {
+  position: relative;
+}
+
+.register-lang {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  z-index: 1;
+}
+
+@media (max-width: 480px) {
+  .register-lang {
+    top: 16px;
+    right: 16px;
+  }
+}
