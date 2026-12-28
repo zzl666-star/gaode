@@ -8,6 +8,8 @@ import * as z from 'zod/v4'
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PAGE_SIZE = 25
 const MAX_PAGES = 50
+/** 单次请求高德接口的超时时间（毫秒） */
+const REQUEST_TIMEOUT_MS = 60_000
 
 function loadAmapKey() {
   if (process.env.AMAP_KEY) return process.env.AMAP_KEY
@@ -56,8 +58,18 @@ async function amapRequest(params) {
   }
   url.searchParams.set('key', AMAP_KEY)
 
-  const response = await fetch(url)
-  const text = (await response.text()).replace(/^\uFEFF/, '')
+  let response
+  let text
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+    text = (await response.text()).replace(/^\uFEFF/, '')
+  } catch (err) {
+    if (err && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+      throw new Error(`请求高德接口超时（超过 ${REQUEST_TIMEOUT_MS / 1000} 秒），请稍后重试`)
+    }
+    throw err
+  }
+
   let data
   try {
     data = JSON.parse(text)
