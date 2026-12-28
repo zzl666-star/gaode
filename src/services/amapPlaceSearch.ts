@@ -14,6 +14,9 @@ export const AMAP_PLACE_PAGE_SIZE = 25
 /** 防止异常死循环；高德实际可返回总条数有上限，一般远小于该值 */
 const DEFAULT_MAX_PAGES = 100
 
+/** 单次请求高德接口的超时时间（毫秒） */
+export const AMAP_REQUEST_TIMEOUT_MS = 60_000
+
 function normalizePois(raw: unknown): AmapPoi[] {
   if (raw == null) return []
   if (Array.isArray(raw)) return raw as AmapPoi[]
@@ -70,8 +73,28 @@ export async function searchPlaceByKeyword(
     url += `&key=${encodeURIComponent(key)}`
   }
 
-  const res = await fetch(url)
-  const raw = stripBom(await res.text())
+  const controller = new AbortController()
+  const timer = setTimeout(
+    () => controller.abort(),
+    AMAP_REQUEST_TIMEOUT_MS,
+  )
+
+  let res: Response
+  let raw: string
+  try {
+    res = await fetch(url, { signal: controller.signal })
+    raw = stripBom(await res.text())
+  } catch (err) {
+    if (controller.signal.aborted) {
+      throw new Error(
+        `请求高德接口超时（超过 ${AMAP_REQUEST_TIMEOUT_MS / 1000} 秒），请检查网络或稍后重试。`,
+      )
+    }
+    throw err
+  } finally {
+    clearTimeout(timer)
+  }
+
   const trimmed = raw.trimStart()
 
   let data: AmapPlaceTextResponse

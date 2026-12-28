@@ -1,11 +1,16 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
+/** 代理转发到高德的超时时间（毫秒） */
+const AMAP_PROXY_TIMEOUT_MS = 60_000
+
 function amapProxyConfig(amapKey: string) {
   return {
     '/api/amap': {
       target: 'https://restapi.amap.com',
       changeOrigin: true,
+      timeout: AMAP_PROXY_TIMEOUT_MS,
+      proxyTimeout: AMAP_PROXY_TIMEOUT_MS,
       rewrite(path: string) {
         const u = new URL(path, 'http://localhost')
         const pathname = u.pathname.replace(/^\/api\/amap/, '') || '/'
